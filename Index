@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIMLAB — Manajemen Lab TKJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F6F5; --panel:#FFFFFF; --ink:#122024; --sub:#5B6B6E; --line:#DEE5E4;
+    --navy:#0E2A32; --navy2:#0B1F25; --teal:#0F8B8D; --tealDark:#0B6668;
+    --amber:#C97A2B; --red:#B5432E; --green:#2C7A4B;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+    --display:'Space Grotesk','Inter',sans-serif;
+    --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--body);}
+  input,select,textarea{
+    font-family:var(--body); font-size:13.5px; color:var(--ink);
+    background:var(--panel); border:1px solid var(--line); border-radius:7px;
+    padding:8px 10px; outline:none; width:100%;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--teal); box-shadow:0 0 0 3px rgba(15,139,141,.12);}
+  button{font-family:var(--body); cursor:pointer;}
+  table{border-collapse:collapse; width:100%;}
+  th,td{text-align:left; padding:9px 10px; font-size:13px;}
+  thead th{font-family:var(--mono); font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--sub); border-bottom:1px solid var(--line); font-weight:600;}
+  tbody tr{border-bottom:1px solid #EEF2F1;}
+  tbody tr:hover{background:#F7FAFA;}
+  .scrollx{overflow-x:auto;}
+  ::placeholder{color:#9AA7A9;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .spin{animation:spin .9s linear infinite;}
+
+  header.app{background:var(--navy); color:#fff; padding:18px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;}
+  .brand{font-family:var(--display); font-weight:700; font-size:20px; letter-spacing:-.01em; display:flex; align-items:center; gap:10px;}
+  .dot{width:9px;height:9px;border-radius:99px;background:var(--teal);display:inline-block;box-shadow:0 0 0 3px rgba(15,139,141,.25);}
+  .sub-brand{font-size:12px;color:#9FB3B6;margin-top:2px;font-family:var(--mono);}
+  .sync{font-size:11.5px;color:#7FA0A3;font-family:var(--mono);display:flex;align-items:center;gap:6px;}
+
+  nav.ports{display:flex; background:var(--navy2); padding:0 14px; overflow-x:auto; border-bottom:3px solid var(--teal);}
+  nav.ports button{
+    background:transparent;border:none;padding:12px 18px 10px;display:flex;align-items:center;gap:10px;
+    position:relative;border-bottom:3px solid transparent;margin-bottom:-3px;opacity:.6;transition:opacity .15s;
+    white-space:nowrap;
+  }
+  nav.ports button.active{opacity:1;border-bottom:3px solid var(--teal);}
+  nav.ports .led{width:7px;height:7px;border-radius:99px;background:#3A5559;}
+  nav.ports button.active .led{background:#5FE0D0;box-shadow:0 0 8px #5FE0D0;}
+  nav.ports .n{font-family:var(--mono);font-size:10.5px;color:#7FA0A3;}
+  nav.ports .lbl{font-family:var(--display);font-weight:600;font-size:13.5px;color:#B7C9CB;}
+  nav.ports button.active .lbl{color:#fff;}
+  nav.ports .count{font-family:var(--mono);font-size:10px;color:#0B1F25;background:#5FE0D0;border-radius:99px;padding:1px 6px;font-weight:600;}
+
+  main.content{flex:1;padding:20px 22px 40px;max-width:1100px;width:100%;margin:0 auto;}
+  .module-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+  .module-header h2{font-family:var(--display);font-size:19px;margin:0;font-weight:700;}
+  .module-header p{margin:3px 0 0;color:var(--sub);font-size:13px;}
+  .btn-primary{background:var(--teal);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;}
+  .icon-btn{background:transparent;border:none;padding:6px;border-radius:6px;color:var(--sub);display:inline-flex;}
+  .icon-btn.danger{color:var(--red);} .icon-btn.ok{color:var(--green);}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;}
+  .panel.flush{padding:0;}
+  .empty{padding:38px 20px;text-align:center;color:var(--sub);font-size:13.5px;border:1px dashed var(--line);border-radius:10px;}
+  .pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;display:inline-block;}
+  .chip{border-radius:99px;padding:5px 13px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--sub);}
+  .chip.active{border-color:var(--teal);background:rgba(15,139,141,.08);color:var(--tealDark);}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(14,20,22,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .modal{background:var(--panel);border-radius:14px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line);}
+  .modal-head h3{margin:0;font-family:var(--display);font-size:16px;font-weight:700;}
+  .modal-body{padding:18px;}
+  label.field{display:block;margin-bottom:12px;}
+  .field-label{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:5px;}
+  .row2{display:flex;gap:10px;} .row2>div{flex:1;}
+  .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+  .btn-ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:13px;color:var(--sub);font-weight:600;}
+  .btn-save{background:var(--teal);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;}
+
+  .doc-mode-toggle{display:flex;gap:6px;margin-bottom:8px;}
+  .doc-mode-toggle button{flex:1;font-size:11.5px;font-weight:600;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--sub);}
+  .doc-mode-toggle button.active{border-color:var(--teal);background:rgba(15,139,141,.08);color:var(--tealDark);}
+  .doc-hint{font-size:11px;color:var(--sub);margin-top:5px;}
+  .doc-err{font-size:11.5px;color:var(--red);margin-top:5px;}
+  .doc-attached{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;background:#F4F6F5;padding:6px 9px;border-radius:7px;}
+  .doc-attached span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .doc-attached button{background:transparent;border:none;color:var(--red);display:inline-flex;}
+  .doc-link-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--tealDark);text-decoration:none;background:rgba(15,139,141,.08);padding:5px 10px;border-radius:7px;}
+
+  .sop-row{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;margin-bottom:10px;}
+  .sop-summary{display:flex;align-items:center;gap:10px;padding:13px 15px;cursor:pointer;}
+  .sop-body{padding:0 15px 16px 41px;font-size:13.5px;color:var(--ink);white-space:pre-wrap;line-height:1.6;}
+
+  .search-wrap{position:relative;margin-bottom:14px;max-width:320px;}
+  .search-wrap svg{position:absolute;left:10px;top:10px;}
+  .search-wrap input{padding-left:30px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------------- icons (minimal inline SVG set) ---------------- */
+const ICONS = {
+  shield: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>',
+  boxes: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.97 12.92 8.5 4.76a1 1 0 0 0 1.06 0l8.5-4.76"/><path d="m2.97 6.92 8.5 4.76a1 1 0 0 0 1.06 0l8.5-4.76-8.5-4.76a1 1 0 0 0-1.06 0Z"/><path d="M12 22v-9.5"/></svg>',
+  swap: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
+  book: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V7"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>',
+  plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+  trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  pencil: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  chevronDown: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  chevronRight: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+  save: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7H7v7"/><path d="M7 3v4h8"/></svg>',
+  loader: '<svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+  check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  paperclip: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+  fileText: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>',
+  extLink: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+};
+
+/* ---------------- storage helpers ---------------- */
+const KEYS = { sop:'simlab:sop', inv:'simlab:inventaris', pinjam:'simlab:penggunaan_barang', lab:'simlab:pemakaian_lab' };
+const MAX_FILE_BYTES = 700 * 1024;
+
+async function loadList(key){
+  try{ const res = await window.storage.get(key, true); return res ? JSON.parse(res.value) : []; }
+  catch(e){ return []; }
+}
+async function saveList(key, value){
+  try{ await window.storage.set(key, JSON.stringify(value), true); return true; }
+  catch(e){ return false; }
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){
+  if(!d) return '-';
+  try{ return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
+  catch(e){ return d; }
+}
+function esc(s){
+  if(s===undefined || s===null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ---------------- app state ---------------- */
+const state = {
+  active: 'sop',
+  data: { sop: [], inv: [], pinjam: [], lab: [] },
+  loading: true,
+  saving: null,
+  modal: null,       // {module, mode, item}
+  openSopId: null,
+  sopFilter: 'Semua',
+  invQuery: '',
+};
+
+const MODULES = [
+  {id:'sop', n:'01', label:'SOP & K3', sub:'Prosedur & Keselamatan', icon:'shield'},
+  {id:'inv', n:'02', label:'Data Inventaris', sub:'Barang di Lab', icon:'boxes'},
+  {id:'pinjam', n:'03', label:'Penggunaan Barang', sub:'Pinjam / Kembali', icon:'swap'},
+  {id:'lab', n:'04', label:'Pemakaian Lab', sub:'Jadwal Penggunaan', icon:'book'},
+];
+const KONDISI = ['Baik','Rusak Ringan','Rusak Berat','Perbaikan'];
+function kondisiColor(k){ if(k==='Baik') return 'var(--green)'; if(k==='Perbaikan') return 'var(--amber)'; return 'var(--red)'; }
+
+async function init(){
+  const [sop, inv, pinjam, lab] = await Promise.all([
+    loadList(KEYS.sop), loadList(KEYS.inv), loadList(KEYS.pinjam), loadList(KEYS.lab)
+  ]);
+  state.data = { sop, inv, pinjam, lab };
+  state.loading = false;
+  render();
+}
+
+async function updateList(moduleId, newList){
+  state.data[moduleId] = newList;
+  state.saving = moduleId;
+  render();
+  await saveList(KEYS[moduleId], newList);
+  if(state.saving === moduleId) state.saving = null;
+  render();
+}
+
+/* ---------------- render root ---------------- */
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div style="display:flex;flex-direction:column;min-height:100vh;">
+      <header class="app">
+        <div>
+          <div class="brand"><span class="dot"></span> SIMLAB</div>
+          <div class="sub-brand">Manajemen Lab TKJ · DevAccto</div>
+        </div>
+        <div class="sync">${state.saving ? ICONS.loader + ' menyimpan…' : ICONS.check + ' tersinkron'}</div>
+      </header>
+      <nav class="ports">
+        ${MODULES.map(m => `
+          <button data-nav="${m.id}" class="${state.active===m.id?'active':''}">
+            <span class="led"></span>
+            <span class="n">${m.n}</span>
+            ${ICONS[m.icon]}
+            <span class="lbl">${m.label}</span>
+            ${state.data[m.id].length ? `<span class="count">${state.data[m.id].length}</span>` : ''}
+          </button>
+        `).join('')}
+      </nav>
+      <main class="content">
+        ${state.loading ? `<div style="padding:40px;text-align:center;color:var(--sub);font-family:var(--mono);font-size:13px;">memuat data…</div>` : renderModule()}
+      </main>
+    </div>
+    ${state.modal ? renderModal() : ''}
+  `;
+  bindEvents();
+}
+
+function renderModule(){
+  if(state.active==='sop') return renderSop();
+  if(state.active==='inv') return renderInv();
+  if(state.active==='pinjam') return renderPinjam();
+  if(state.active==='lab') return renderLab();
+  return '';
+}
+
+/* ---------------- 1. SOP & K3 ---------------- */
+function renderSop(){
+  const items = state.data.sop.filter(i => state.sopFilter==='Semua' || i.kategori===state.sopFilter);
+  return `
+    <div class="module-header">
+      <div><h2>SOP & K3 Lab</h2><p>Prosedur operasional standar dan aturan keselamatan kerja lab TKJ.</p></div>
+      <button class="btn-primary" data-open-modal="sop:add">${ICONS.plus} Tambah Dokumen</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      ${['Semua','SOP','K3'].map(f => `<button class="chip ${state.sopFilter===f?'active':''}" data-sop-filter="${f}">${f}</button>`).join('')}
+    </div>
+    ${items.length===0 ? `<div class="empty">Belum ada dokumen SOP atau K3. Tambahkan yang pertama.</div>` :
+      items.map(item => {
+        const open = state.openSopId === item.id;
+        const isK3 = item.kategori==='K3';
+        return `
+          <div class="sop-row">
+            <div class="sop-summary" data-sop-toggle="${item.id}">
+              ${open ? ICONS.chevronDown : ICONS.chevronRight}
+              <span class="pill" style="font-family:var(--mono);font-size:10.5px;font-weight:700;background:${isK3?'rgba(201,122,43,.12)':'rgba(15,139,141,.1)'};color:${isK3?'var(--amber)':'var(--tealDark)'};">${esc(item.kategori)}</span>
+              <span style="font-weight:600;font-size:14px;flex:1;">${esc(item.judul)}</span>
+              <span style="font-size:11.5px;color:var(--sub);font-family:var(--mono);">${fmtDate(item.updatedAt)}</span>
+              <button class="icon-btn" data-open-modal="sop:edit:${item.id}" onclick="event.stopPropagation()">${ICONS.pencil}</button>
+              <button class="icon-btn danger" data-remove="sop:${item.id}" onclick="event.stopPropagation()">${ICONS.trash}</button>
+            </div>
+            ${open ? `
+              <div class="sop-body">
+                ${item.isi ? esc(item.isi) : `<em style="color:var(--sub);">Tidak ada isi.</em>`}
+                ${item.dokumenUrl ? `<div><a class="doc-link-btn" href="${esc(item.dokumenUrl)}" target="_blank" rel="noopener noreferrer">${ICONS.paperclip} ${esc(item.dokumenNama||'Lihat Dokumen')} ${ICONS.extLink}</a></div>` : ''}
+              </div>` : ''}
+          </div>
+        `;
+      }).join('')
+    }
+  `;
+}
+
+/* ---------------- 2. Data Inventaris ---------------- */
+function renderInv(){
+  const q = state.invQuery.toLowerCase();
+  const items = state.data.inv.filter(i => !q || [i.kode,i.nama,i.kategori,i.lokasi].join(' ').toLowerCase().includes(q));
+  return `
+    <div class="module-header">
+      <div><h2>Data Inventaris Barang</h2><p>Daftar seluruh aset dan perangkat yang dimiliki lab.</p></div>
+      <button class="btn-primary" data-open-modal="inv:add">${ICONS.plus} Tambah Barang</button>
+    </div>
+    <div class="search-wrap">${ICONS.search}<input id="inv-search" placeholder="Cari kode, nama, kategori, lokasi…" value="${esc(state.invQuery)}"></div>
+    ${items.length===0 ? `<div class="empty">${state.data.inv.length===0?'Belum ada barang terdaftar.':'Tidak ada hasil pencarian.'}</div>` : `
+      <div class="panel flush"><div class="scrollx"><table>
+        <thead><tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Jumlah</th><th>Kondisi</th><th>Lokasi</th><th>Masuk</th><th>Dok.</th><th></th></tr></thead>
+        <tbody>
+          ${items.map(i => `
+            <tr>
+              <td style="font-family:var(--mono);font-size:12px;">${esc(i.kode)}</td>
+              <td style="font-weight:600;">${esc(i.nama)}</td>
+              <td>${esc(i.kategori)}</td>
+              <td>${esc(i.jumlah)}</td>
+              <td><span class="pill" style="color:${kondisiColor(i.kondisi)};background:${kondisiColor(i.kondisi)}15;">${esc(i.kondisi)}</span></td>
+              <td>${esc(i.lokasi)}</td>
+              <td style="font-family:var(--mono);font-size:11.5px;color:var(--sub);">${fmtDate(i.tanggal)}</td>
+              <td>${i.dokumenUrl ? `<a href="${esc(i.dokumenUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(i.dokumenNama)}" style="color:var(--tealDark);display:inline-flex;">${ICONS.paperclip}</a>` : `<span style="color:#C7D0CF;">—</span>`}</td>
+              <td style="white-space:nowrap;">
+                <button class="icon-btn" data-open-modal="inv:edit:${i.id}">${ICONS.pencil}</button>
+                <button class="icon-btn danger" data-remove="inv:${i.id}">${ICONS.trash}</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table></div></div>
+    `}
+  `;
+}
+
+/* ---------------- 3. Buku Penggunaan Barang ---------------- */
+function renderPinjam(){
+  const items = state.data.pinjam;
+  return `
+    <div class="module-header">
+      <div><h2>Buku Penggunaan Barang</h2><p>Catatan peminjaman dan pengembalian barang lab.</p></div>
+      <button class="btn-primary" data-open-modal="pinjam:add">${ICONS.plus} Catat Peminjaman</button>
+    </div>
+    ${items.length===0 ? `<div class="empty">Belum ada catatan peminjaman barang.</div>` : `
+      <div class="panel flush"><div class="scrollx"><table>
+        <thead><tr><th>Barang</th><th>Jml</th><th>Peminjam</th><th>Pinjam</th><th>Kembali</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${items.map(i => `
+            <tr>
+              <td style="font-weight:600;">${esc(i.barang)}</td>
+              <td>${esc(i.jumlah)}</td>
+              <td>${esc(i.peminjam)}</td>
+              <td style="font-family:var(--mono);font-size:11.5px;color:var(--sub);">${fmtDate(i.tglPinjam)}</td>
+              <td style="font-family:var(--mono);font-size:11.5px;color:var(--sub);">${i.tglKembali?fmtDate(i.tglKembali):'-'}</td>
+              <td><span class="pill" style="color:${i.status==='Dipinjam'?'var(--amber)':'var(--green)'};background:${i.status==='Dipinjam'?'rgba(201,122,43,.08)':'rgba(44,122,75,.08)'};">${esc(i.status)}</span></td>
+              <td style="white-space:nowrap;">
+                ${i.status==='Dipinjam' ? `<button class="icon-btn ok" data-return="${i.id}" title="Tandai dikembalikan">${ICONS.check}</button>` : ''}
+                <button class="icon-btn" data-open-modal="pinjam:edit:${i.id}">${ICONS.pencil}</button>
+                <button class="icon-btn danger" data-remove="pinjam:${i.id}">${ICONS.trash}</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table></div></div>
+    `}
+  `;
+}
+
+/* ---------------- 4. Buku Pemakaian Lab ---------------- */
+function renderLab(){
+  const items = state.data.lab;
+  return `
+    <div class="module-header">
+      <div><h2>Buku Pemakaian Lab</h2><p>Jadwal dan catatan penggunaan ruang lab per kelas.</p></div>
+      <button class="btn-primary" data-open-modal="lab:add">${ICONS.plus} Catat Pemakaian</button>
+    </div>
+    ${items.length===0 ? `<div class="empty">Belum ada catatan pemakaian lab.</div>` : `
+      <div class="panel flush"><div class="scrollx"><table>
+        <thead><tr><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Guru</th><th>Mapel</th><th>Siswa</th><th></th></tr></thead>
+        <tbody>
+          ${items.map(i => `
+            <tr>
+              <td style="font-family:var(--mono);font-size:11.5px;">${fmtDate(i.tanggal)}</td>
+              <td style="font-family:var(--mono);font-size:11.5px;color:var(--sub);">${esc(i.jamMulai)}–${esc(i.jamSelesai)}</td>
+              <td style="font-weight:600;">${esc(i.kelas)}</td>
+              <td>${esc(i.guru)}</td>
+              <td>${esc(i.mapel)}</td>
+              <td>${esc(i.jumlahSiswa)}</td>
+              <td style="white-space:nowrap;">
+                <button class="icon-btn" data-open-modal="lab:edit:${i.id}">${ICONS.pencil}</button>
+                <button class="icon-btn danger" data-remove="lab:${i.id}">${ICONS.trash}</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table></div></div>
+    `}
+  `;
+}
+
+/* ---------------- doc upload field (shared) ---------------- */
+function docUploadFieldHtml(prefix, nama, url){
+  const isData = typeof url==='string' && url.startsWith('data:');
+  const mode = (url && !isData) ? 'link' : 'file';
+  return `
+    <label class="field">
+      <div class="field-label">Dokumen Pendukung</div>
+      <div class="doc-mode-toggle">
+        <button type="button" class="${mode==='file'?'active':''}" data-doc-mode="${prefix}:file">Unggah File</button>
+        <button type="button" class="${mode==='link'?'active':''}" data-doc-mode="${prefix}:link">Tempel Link</button>
+      </div>
+      <div data-doc-panel="${prefix}">
+        ${mode==='file' ? `
+          <input type="file" id="${prefix}-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+          <div class="doc-hint">Maks ${MAX_FILE_BYTES/1024}KB per file (tersimpan langsung). File lebih besar: pakai "Tempel Link".</div>
+        ` : `
+          <input type="url" id="${prefix}-linkinput" placeholder="https://drive.google.com/…" value="${isData?'':esc(url||'')}">
+        `}
+      </div>
+      <div class="doc-err" id="${prefix}-err"></div>
+      <div id="${prefix}-attached">
+        ${nama && url ? `
+          <div class="doc-attached">
+            ${ICONS.fileText}
+            <span>${esc(nama)}</span>
+            <button type="button" data-doc-clear="${prefix}">${ICONS.x}</button>
+          </div>
+        ` : ''}
+      </div>
+      <input type="hidden" id="${prefix}-nama" value="${esc(nama||'')}">
+      <input type="hidden" id="${prefix}-url" value="${esc(url||'')}">
+    </label>
+  `;
+}
+
+function bindDocUploadEvents(prefix){
+  document.querySelectorAll(`[data-doc-mode^="${prefix}:"]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-doc-mode').split(':')[1];
+      const namaEl = document.getElementById(`${prefix}-nama`);
+      const urlEl = document.getElementById(`${prefix}-url`);
+      const panel = document.querySelector(`[data-doc-panel="${prefix}"]`);
+      document.querySelectorAll(`[data-doc-mode^="${prefix}:"]`).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`${prefix}-err`).textContent = '';
+      if(mode==='file'){
+        panel.innerHTML = `<input type="file" id="${prefix}-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"><div class="doc-hint">Maks ${MAX_FILE_BYTES/1024}KB per file (tersimpan langsung). File lebih besar: pakai "Tempel Link".</div>`;
+        bindFileInput(prefix);
+      } else {
+        panel.innerHTML = `<input type="url" id="${prefix}-linkinput" placeholder="https://drive.google.com/…" value="">`;
+        document.getElementById(`${prefix}-linkinput`).addEventListener('input', (e) => {
+          urlEl.value = e.target.value;
+          if(!namaEl.value) namaEl.value = 'Dokumen tertaut';
+          renderDocAttached(prefix);
+        });
+      }
+    });
+  });
+  bindFileInput(prefix);
+  const clearBtn = document.querySelector(`[data-doc-clear="${prefix}"]`);
+  if(clearBtn) clearBtn.addEventListener('click', () => {
+    document.getElementById(`${prefix}-nama`).value = '';
+    document.getElementById(`${prefix}-url`).value = '';
+    renderDocAttached(prefix);
+  });
+}
+function bindFileInput(prefix){
+  const fileEl = document.getElementById(`${prefix}-file`);
+  if(!fileEl) return;
+  fileEl.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    const errEl = document.getElementById(`${prefix}-err`);
+    errEl.textContent = '';
+    if(!file) return;
+    if(file.size > MAX_FILE_BYTES){
+      errEl.textContent = `File terlalu besar (${(file.size/1024).toFixed(0)}KB). Maks ${MAX_FILE_BYTES/1024}KB — untuk file besar, gunakan opsi "Tempel Link" (mis. Google Drive).`;
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById(`${prefix}-nama`).value = file.name;
+      document.getElementById(`${prefix}-url`).value = reader.result;
+      renderDocAttached(prefix);
+    };
+    reader.onerror = () => { errEl.textContent = 'Gagal membaca file. Coba lagi.'; };
+    reader.readAsDataURL(file);
+  });
+}
+function renderDocAttached(prefix){
+  const nama = document.getElementById(`${prefix}-nama`).value;
+  const url = document.getElementById(`${prefix}-url`).value;
+  const box = document.getElementById(`${prefix}-attached`);
+  box.innerHTML = (nama && url) ? `
+    <div class="doc-attached">${ICONS.fileText}<span>${esc(nama)}</span><button type="button" data-doc-clear="${prefix}">${ICONS.x}</button></div>
+  ` : '';
+  const clearBtn = box.querySelector(`[data-doc-clear="${prefix}"]`);
+  if(clearBtn) clearBtn.addEventListener('click', () => {
+    document.getElementById(`${prefix}-nama`).value = '';
+    document.getElementById(`${prefix}-url`).value = '';
+    renderDocAttached(prefix);
+  });
+}
+
+/* ---------------- modal + forms ---------------- */
+function renderModal(){
+  const { module, mode, item } = state.modal;
+  const titles = {
+    sop: mode==='add' ? 'Tambah Dokumen' : 'Edit Dokumen',
+    inv: mode==='add' ? 'Tambah Barang' : 'Edit Barang',
+    pinjam: mode==='add' ? 'Catat Peminjaman' : 'Edit Catatan',
+    lab: mode==='add' ? 'Catat Pemakaian Lab' : 'Edit Catatan',
+  };
+  let body = '';
+  if(module==='sop') body = sopFormHtml(item);
+  if(module==='inv') body = invFormHtml(item);
+  if(module==='pinjam') body = pinjamFormHtml(item);
+  if(module==='lab') body = labFormHtml(item);
+  return `
+    <div class="modal-overlay" id="modal-overlay">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-head"><h3>${titles[module]}</h3><button class="icon-btn" id="modal-close">${ICONS.x}</button></div>
+        <div class="modal-body"><form id="modal-form">${body}
+          <div class="form-actions">
+            <button type="button" class="btn-ghost" id="modal-cancel">Batal</button>
+            <button type="submit" class="btn-save">${ICONS.save} Simpan</button>
+          </div>
+        </form></div>
+      </div>
+    </div>
+  `;
+}
+
+function sopFormHtml(item){
+  item = item || {};
+  return `
+    <label class="field"><div class="field-label">Kategori</div>
+      <select id="f-kategori">
+        <option value="SOP" ${item.kategori!=='K3'?'selected':''}>SOP (Prosedur)</option>
+        <option value="K3" ${item.kategori==='K3'?'selected':''}>K3 (Keselamatan)</option>
+      </select>
+    </label>
+    <label class="field"><div class="field-label">Judul</div>
+      <input id="f-judul" value="${esc(item.judul)}" placeholder="mis. Prosedur Menyalakan Server Rack" required>
+    </label>
+    <label class="field"><div class="field-label">Isi / Langkah-langkah</div>
+      <textarea id="f-isi" rows="7" placeholder="Tuliskan langkah atau aturan secara rinci...">${esc(item.isi)}</textarea>
+    </label>
+    ${docUploadFieldHtml('doc', item.dokumenNama, item.dokumenUrl)}
+  `;
+}
+function invFormHtml(item){
+  item = item || { jumlah:1, kondisi:'Baik', tanggal: todayStr() };
+  return `
+    <label class="field"><div class="field-label">Kode Barang</div><input id="f-kode" value="${esc(item.kode)}" placeholder="mis. RTR-001"></label>
+    <label class="field"><div class="field-label">Nama Barang</div><input id="f-nama" value="${esc(item.nama)}" placeholder="mis. Router Mikrotik RB750" required></label>
+    <label class="field"><div class="field-label">Kategori</div><input id="f-kategori2" value="${esc(item.kategori)}" placeholder="mis. Jaringan, Server, Tools"></label>
+    <div class="row2">
+      <div><label class="field"><div class="field-label">Jumlah</div><input type="number" min="0" id="f-jumlah" value="${esc(item.jumlah!==undefined?item.jumlah:1)}"></label></div>
+      <div><label class="field"><div class="field-label">Kondisi</div><select id="f-kondisi">${KONDISI.map(k=>`<option value="${k}" ${item.kondisi===k?'selected':''}>${k}</option>`).join('')}</select></label></div>
+    </div>
+    <label class="field"><div class="field-label">Lokasi Penyimpanan</div><input id="f-lokasi" value="${esc(item.lokasi)}" placeholder="mis. Rak A, Lemari 2"></label>
+    <label class="field"><div class="field-label">Tanggal Masuk</div><input type="date" id="f-tanggal" value="${esc(item.tanggal||todayStr())}"></label>
+    ${docUploadFieldHtml('doc', item.dokumenNama, item.dokumenUrl)}
+  `;
+}
+function pinjamFormHtml(item){
+  item = item || { jumlah:1, tglPinjam: todayStr() };
+  const invNames = state.data.inv.map(i=>i.nama).filter(Boolean);
+  return `
+    <label class="field"><div class="field-label">Nama Barang</div>
+      <input id="f-barang" list="inv-names" value="${esc(item.barang)}" placeholder="Pilih atau ketik nama barang" required>
+      <datalist id="inv-names">${invNames.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    </label>
+    <div class="row2">
+      <div><label class="field"><div class="field-label">Jumlah</div><input type="number" min="1" id="f-jumlah2" value="${esc(item.jumlah!==undefined?item.jumlah:1)}"></label></div>
+      <div style="flex:2;"><label class="field"><div class="field-label">Peminjam</div><input id="f-peminjam" value="${esc(item.peminjam)}" placeholder="Nama siswa/guru" required></label></div>
+    </div>
+    <div class="row2">
+      <div><label class="field"><div class="field-label">Tgl Pinjam</div><input type="date" id="f-tglpinjam" value="${esc(item.tglPinjam||todayStr())}"></label></div>
+      <div><label class="field"><div class="field-label">Tgl Kembali</div><input type="date" id="f-tglkembali" value="${esc(item.tglKembali||'')}"></label></div>
+    </div>
+    <label class="field"><div class="field-label">Keterangan</div><textarea id="f-keterangan" rows="3" placeholder="Kondisi barang, catatan tambahan…">${esc(item.keterangan)}</textarea></label>
+  `;
+}
+function labFormHtml(item){
+  item = item || { tanggal: todayStr(), jamMulai:'07:00', jamSelesai:'08:30' };
+  return `
+    <div class="row2">
+      <div><label class="field"><div class="field-label">Tanggal</div><input type="date" id="f-tgl3" value="${esc(item.tanggal||todayStr())}"></label></div>
+      <div><label class="field"><div class="field-label">Jam Mulai</div><input type="time" id="f-jm" value="${esc(item.jamMulai||'07:00')}"></label></div>
+      <div><label class="field"><div class="field-label">Jam Selesai</div><input type="time" id="f-js" value="${esc(item.jamSelesai||'08:30')}"></label></div>
+    </div>
+    <label class="field"><div class="field-label">Kelas</div><input id="f-kelas" value="${esc(item.kelas)}" placeholder="mis. XI TKJ 1" required></label>
+    <div class="row2">
+      <div><label class="field"><div class="field-label">Guru</div><input id="f-guru" value="${esc(item.guru)}"></label></div>
+      <div><label class="field"><div class="field-label">Mata Pelajaran</div><input id="f-mapel" value="${esc(item.mapel)}"></label></div>
+    </div>
+    <label class="field"><div class="field-label">Jumlah Siswa</div><input type="number" min="0" id="f-jumlahsiswa" value="${esc(item.jumlahSiswa)}"></label>
+    <label class="field"><div class="field-label">Keterangan / Kegiatan</div><textarea id="f-ket2" rows="3" placeholder="mis. Praktik konfigurasi VLAN">${esc(item.keterangan)}</textarea></label>
+  `;
+}
+
+/* ---------------- event binding ---------------- */
+function bindEvents(){
+  document.querySelectorAll('[data-nav]').forEach(btn => {
+    btn.addEventListener('click', () => { state.active = btn.getAttribute('data-nav'); render(); });
+  });
+
+  if(state.active==='sop'){
+    document.querySelectorAll('[data-sop-filter]').forEach(btn => {
+      btn.addEventListener('click', () => { state.sopFilter = btn.getAttribute('data-sop-filter'); render(); });
+    });
+    document.querySelectorAll('[data-sop-toggle]').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.getAttribute('data-sop-toggle');
+        state.openSopId = state.openSopId===id ? null : id;
+        render();
+      });
+    });
+  }
+  if(state.active==='inv'){
+    const search = document.getElementById('inv-search');
+    if(search){
+      search.addEventListener('input', (e) => { state.invQuery = e.target.value; render(); });
+      // restore focus/cursor after re-render
+      search.focus(); search.selectionStart = search.selectionEnd = search.value.length;
+    }
+  }
+
+  document.querySelectorAll('[data-open-modal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const parts = btn.getAttribute('data-open-modal').split(':');
+      const module = parts[0], mode = parts[1], id = parts[2];
+      const item = id ? state.data[module].find(x => x.id===id) : null;
+      state.modal = { module, mode, item };
+      render();
+    });
+  });
+  document.querySelectorAll('[data-remove]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [module, id] = btn.getAttribute('data-remove').split(':');
+      updateList(module, state.data[module].filter(x => x.id!==id));
+    });
+  });
+  document.querySelectorAll('[data-return]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-return');
+      const list = state.data.pinjam.map(x => x.id===id ? {...x, status:'Dikembalikan', tglKembali: todayStr()} : x);
+      updateList('pinjam', list);
+    });
+  });
+
+  if(state.modal){
+    document.getElementById('modal-overlay').addEventListener('click', closeModal);
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+    if(state.modal.module==='sop' || state.modal.module==='inv'){
+      bindDocUploadEvents('doc');
+    }
+    document.getElementById('modal-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitModal();
+    });
+  }
+}
+
+function closeModal(){ state.modal = null; render(); }
+
+function submitModal(){
+  const { module, mode, item } = state.modal;
+  let form = null;
+  if(module==='sop'){
+    const judul = document.getElementById('f-judul').value.trim();
+    if(!judul) return;
+    form = {
+      kategori: document.getElementById('f-kategori').value,
+      judul,
+      isi: document.getElementById('f-isi').value,
+      dokumenNama: document.getElementById('doc-nama').value,
+      dokumenUrl: document.getElementById('doc-url').value,
+      updatedAt: todayStr(),
+    };
+  } else if(module==='inv'){
+    const nama = document.getElementById('f-nama').value.trim();
+    if(!nama) return;
+    form = {
+      kode: document.getElementById('f-kode').value,
+      nama,
+      kategori: document.getElementById('f-kategori2').value,
+      jumlah: Number(document.getElementById('f-jumlah').value) || 0,
+      kondisi: document.getElementById('f-kondisi').value,
+      lokasi: document.getElementById('f-lokasi').value,
+      tanggal: document.getElementById('f-tanggal').value,
+      dokumenNama: document.getElementById('doc-nama').value,
+      dokumenUrl: document.getElementById('doc-url').value,
+    };
+  } else if(module==='pinjam'){
+    const barang = document.getElementById('f-barang').value.trim();
+    const peminjam = document.getElementById('f-peminjam').value.trim();
+    if(!barang || !peminjam) return;
+    form = {
+      barang,
+      jumlah: Number(document.getElementById('f-jumlah2').value) || 1,
+      peminjam,
+      tglPinjam: document.getElementById('f-tglpinjam').value,
+      tglKembali: document.getElementById('f-tglkembali').value,
+      keterangan: document.getElementById('f-keterangan').value,
+    };
+    if(mode==='add') form.status = 'Dipinjam';
+  } else if(module==='lab'){
+    const kelas = document.getElementById('f-kelas').value.trim();
+    if(!kelas) return;
+    form = {
+      tanggal: document.getElementById('f-tgl3').value,
+      jamMulai: document.getElementById('f-jm').value,
+      jamSelesai: document.getElementById('f-js').value,
+      kelas,
+      guru: document.getElementById('f-guru').value,
+      mapel: document.getElementById('f-mapel').value,
+      jumlahSiswa: document.getElementById('f-jumlahsiswa').value,
+      keterangan: document.getElementById('f-ket2').value,
+    };
+  }
+  if(!form) return;
+
+  let list = state.data[module];
+  if(mode==='add'){
+    list = [{ id: uid(), ...form }, ...list];
+  } else {
+    list = list.map(x => x.id===item.id ? { ...x, ...form } : x);
+  }
+  state.modal = null;
+  updateList(module, list);
+}
+
+init();
+</script>
+</body>
+</html>
